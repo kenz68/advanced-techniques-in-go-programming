@@ -1,0 +1,254 @@
+{
+  "engine": "3.43.2",
+  "python": "3.9.6",
+  "platform": "Darwin arm64",
+  "rows_requested": 180000,
+  "cache": "warm; single client; synthetic data",
+  "labs": {
+    "1": {
+      "lookup_matches": 5,
+      "lookup": {
+        "plan": [
+          "SCAN orders"
+        ],
+        "n": 21,
+        "p50_ms": 5.1294,
+        "p95_ms": 12.2673
+      },
+      "batch_count_sum": [
+        154286,
+        92494315
+      ],
+      "batch": {
+        "plan": [
+          "SCAN orders"
+        ],
+        "n": 21,
+        "p50_ms": 5.6993,
+        "p95_ms": 8.2612
+      }
+    },
+    "2": {
+      "before": {
+        "plan": [
+          "SCAN orders"
+        ],
+        "n": 21,
+        "p50_ms": 3.3488,
+        "p95_ms": 3.5546
+      },
+      "after": {
+        "plan": [
+          "SEARCH orders USING COVERING INDEX ix_phone (phone=?)"
+        ],
+        "n": 21,
+        "p50_ms": 0.005,
+        "p95_ms": 0.0059
+      },
+      "matches": 5,
+      "extra_db_bytes_including_stats": 3411968,
+      "write_2000_then_rollback_ms_before": {
+        "n": 9,
+        "p50_ms": 0.8973,
+        "p95_ms": 0.9319
+      },
+      "write_2000_then_rollback_ms_after": {
+        "n": 9,
+        "p50_ms": 1.8605,
+        "p95_ms": 2.9884
+      },
+      "suffix_plan": [
+        "SCAN orders USING COVERING INDEX ix_phone"
+      ]
+    },
+    "3": {
+      "offset_rows": 20000,
+      "page_size": 30,
+      "before": {
+        "plan": [
+          "SCAN orders",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "n": 21,
+        "p50_ms": 22.802,
+        "p95_ms": 27.752
+      },
+      "indexed_offset": {
+        "plan": [
+          "SEARCH orders USING COVERING INDEX ix_feed (tenant=? AND status=?)"
+        ],
+        "n": 21,
+        "p50_ms": 0.2942,
+        "p95_ms": 0.3167
+      },
+      "cursor": {
+        "plan": [
+          "SEARCH orders USING COVERING INDEX ix_feed (tenant=? AND status=? AND created<?)"
+        ],
+        "n": 21,
+        "p50_ms": 0.0434,
+        "p95_ms": 0.0651
+      },
+      "page_first_last": [
+        [
+          99762,
+          "2026-03-27"
+        ],
+        [
+          96514,
+          "2026-03-27"
+        ]
+      ]
+    },
+    "4": {
+      "json_array_items": 10000,
+      "json_membership": {
+        "plan": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 1",
+          "SEARCH profile USING INTEGER PRIMARY KEY (rowid=?)",
+          "SCAN j VIRTUAL TABLE INDEX 1:"
+        ],
+        "n": 21,
+        "p50_ms": 0.2806,
+        "p95_ms": 0.3034
+      },
+      "edge_membership": {
+        "plan": [
+          "SCAN CONSTANT ROW",
+          "SCALAR SUBQUERY 1",
+          "SEARCH follows USING COVERING INDEX sqlite_autoindex_follows_1 (follower=? AND target=?)"
+        ],
+        "n": 21,
+        "p50_ms": 0.001,
+        "p95_ms": 0.0012
+      },
+      "edge_count": {
+        "plan": [
+          "SEARCH follows USING COVERING INDEX ix_target (target=?)"
+        ],
+        "n": 21,
+        "p50_ms": 0.9955,
+        "p95_ms": 2.6068
+      },
+      "summary": {
+        "plan": [
+          "SEARCH counts USING INTEGER PRIMARY KEY (rowid=?)"
+        ],
+        "n": 21,
+        "p50_ms": 0.0053,
+        "p95_ms": 0.0073
+      },
+      "before_worker_source_view": [
+        90001,
+        90000
+      ],
+      "after_replay_unfollow": [
+        90000,
+        90000
+      ],
+      "distinct_applied": 2
+    },
+    "5": {
+      "mode": "explicit_month_tables_sqlite",
+      "rows_by_month": [
+        45012,
+        44996,
+        44996,
+        44996
+      ],
+      "march_count_sum": [
+        44996,
+        26959078
+      ],
+      "flat": {
+        "plan": [
+          "SCAN orders"
+        ],
+        "n": 21,
+        "p50_ms": 5.5039,
+        "p95_ms": 9.6198
+      },
+      "march_only": {
+        "plan": [
+          "SCAN m03"
+        ],
+        "n": 21,
+        "p50_ms": 2.1712,
+        "p95_ms": 3.2102
+      }
+    },
+    "6": {
+      "rows_per_shard": [
+        22264,
+        112272,
+        23192,
+        22272
+      ],
+      "targeted_visits": 1,
+      "scatter_visits": 4,
+      "targeted": {
+        "n": 21,
+        "p50_ms": 0.0056,
+        "p95_ms": 0.0062
+      },
+      "serial_scatter": {
+        "n": 21,
+        "p50_ms": 0.0188,
+        "p95_ms": 0.0196
+      },
+      "true_matches": 5,
+      "matches_if_shard_1_skipped": 0
+    },
+    "7": {
+      "rows_sum": [
+        154286,
+        92494315
+      ],
+      "spans": [
+        [
+          1,
+          45001
+        ],
+        [
+          45001,
+          90001
+        ],
+        [
+          90001,
+          135001
+        ],
+        [
+          135001,
+          180001
+        ]
+      ],
+      "one_scan": {
+        "n": 11,
+        "p50_ms": 5.6164,
+        "p95_ms": 5.785
+      },
+      "four_serial": {
+        "n": 11,
+        "p50_ms": 7.9725,
+        "p95_ms": 8.2375
+      },
+      "four_parallel": {
+        "n": 11,
+        "p50_ms": 2.8135,
+        "p95_ms": 3.8995
+      }
+    },
+    "8": {
+      "mode": "educational_in_memory_sorted_runs",
+      "runs": 8,
+      "absent_keys": 1999,
+      "probes_before": 15992,
+      "probes_with_bloom": 184,
+      "probes_one_merged_run_no_filter": 1999,
+      "records_read_during_merge": 16000,
+      "records_written_by_merge": 1999,
+      "deleted_key_after_merge": null
+    }
+  }
+}

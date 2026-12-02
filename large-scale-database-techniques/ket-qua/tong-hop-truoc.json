@@ -1,0 +1,27 @@
+{
+  "phone": {
+    "plan": [
+      "SCAN orders"
+    ],
+    "n": 21,
+    "p50_ms": 3.3882,
+    "p95_ms": 4.2344
+  },
+  "feed": {
+    "plan": [
+      "SCAN orders",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "n": 21,
+    "p50_ms": 6.6346,
+    "p95_ms": 8.8901
+  },
+  "report": {
+    "plan": [
+      "SCAN orders"
+    ],
+    "n": 21,
+    "p50_ms": 7.3676,
+    "p95_ms": 7.5859
+  }
+}

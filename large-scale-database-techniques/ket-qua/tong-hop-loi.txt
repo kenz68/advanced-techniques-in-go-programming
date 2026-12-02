@@ -1,0 +1,3 @@
+PASS trang ổn định: OFFSET lặp (176734, '2026-04-27') | cursor khớp 30 dòng ban đầu
+PASS retry đặt vé: hai tenant, hai đơn; từ chối payload xung đột
+PASS phát lại chunk: số chunk và tổng tháng 3 (4, 23099208)

@@ -1,0 +1,480 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xử lý bảng hàng tỷ dòng · Cẩm nang thực hành</title><style>
+:root{color-scheme:light;--text:#172a33;--muted:#4b626a;--ink:#0b5063;--line:#cee1df;--bg:#f7f9f7;--box:#eaf3f0}*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.frame{max-width:1330px;margin:auto;display:grid;grid-template-columns:255px minmax(0,1fr);gap:54px;padding:32px 38px 80px}
+aside{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;border-right:1px solid var(--line);padding-right:20px;font-size:.86rem}
+aside strong{font-size:1rem}nav a{display:block;padding:4px 3px;color:var(--muted);text-decoration:none}nav a:hover,nav a:focus{color:var(--ink);text-decoration:underline}
+main{min-width:0;max-width:940px}header{padding:36px 32px;color:#fff;background:#103f4b;border-radius:12px}header p{max-width:680px;margin:10px 0 0;color:#d6e9e7}
+h1,h2{font-family:'Source Sans 3',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-.035em;line-height:1.17}h1{margin:0;font-size:clamp(2.1rem,5vw,3.8rem)}h2{font-size:clamp(1.55rem,3.5vw,2.2rem);margin:0 0 1rem}h3{line-height:1.3;margin:1.75em 0 .55em;font-size:1.17rem}
+section{border-bottom:1px solid var(--line);padding:34px 0 30px}p{margin:.7rem 0 1rem}a{color:var(--ink);text-underline-offset:3px}li{margin:.35rem 0}pre{overflow-x:auto;background:#142d37;color:#ecf5ef;padding:18px;border-radius:8px;font-size:.86em;line-height:1.56}
+code{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-size:.91em}p code,li code,td code{background:#e6eeea;border-radius:3px;padding:.1em .25em;overflow-wrap:anywhere}pre code{font-size:1em}
+.tbl{overflow-x:auto;margin:14px 0}table{font-size:.9em;border-collapse:collapse;width:100%}th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}th{background:#dce9e5}tr:nth-child(even){background:#edf3f0}
+.checkpoint,details,.progress{padding:16px 20px;background:var(--box);border:1px solid var(--line);border-radius:8px;margin:24px 0 8px}.checkpoint h3{margin:.1em 0 .6em}.checkpoint label{display:flex;gap:.65rem;margin:.55rem 0;align-items:baseline}.checkpoint input{accent-color:#136455;width:16px;height:16px;flex:0 0 auto}.checkpoint .note{display:block;color:var(--muted);font-size:.9em}.mini{color:var(--ink)}
+textarea{width:100%;margin-top:.4rem;border:1px solid #9ab3ae;background:white;padding:9px;font:inherit;border-radius:5px}.next{display:inline-block;margin-top:7px}.progress{padding:12px;margin:16px 0}.progress p{font-size:.83rem;line-height:1.4;margin:.4em 0}.progress progress{width:100%;height:9px;accent-color:#126251}button,summary{cursor:pointer;font:inherit}button{background:white;border:1px solid #9ab3ae;border-radius:4px;padding:4px 9px;color:var(--ink);margin-top:.45rem}summary{font-weight:700}details[open] summary{margin-bottom:1.5em}#save-msg{color:var(--muted)}
+@media(max-width:880px){.frame{padding:15px;gap:12px;display:block}aside{position:static;max-height:none;border:none;padding:0}.navlinks{display:grid;grid-template-columns:repeat(2,1fr)}.progress{margin:8px 0 16px}header{padding:23px 18px}section{padding:27px 0}th,td{padding:8px}.checkpoint label{align-items:flex-start}}
+@media print{body{background:white;color:#111;font-size:10.5pt}.frame{display:block;padding:0}aside,button,.next{display:none}header{background:white;color:#112;padding:0}header p{color:#456}pre{white-space:pre-wrap;color:#122;background:#eee}section{break-before:auto}h2,h3{break-after:avoid}tr,.checkpoint label{break-inside:avoid}.tbl{overflow:visible}textarea{min-height:2.5em}}
+</style></head><body><div class="frame"><aside aria-label="Mục lục và tiến độ"><strong>Mục lục</strong><nav class="navlinks"><a href="#review">Đọc lại bài gốc</a><a href="#start">Chuẩn bị và cách học</a><a href="#bai-1">01 · Baseline và scan</a><a href="#bai-2">02 · B-tree và chi phí ghi</a><a href="#bai-3">03 · Index ghép và cursor</a><a href="#bai-4">04 · Mô hình đọc cho follow</a><a href="#bai-5">05 · Partition theo tháng</a><a href="#bai-6">06 · Shard key và fan-out</a><a href="#bai-7">07 · Batch scan song song</a><a href="#bai-8">08 · LSM và compaction</a><a href="#tong-hop">Bài toán tổng hợp</a><a href="#nghien-cuu">Hướng nghiên cứu</a></nav><div class="progress"><strong id="total">0/8 kỹ thuật</strong><progress max="8" value="0" aria-label="Kỹ thuật đã hoàn thành"></progress><p id="save-msg">Tiến độ lưu trên trình duyệt. Có thể xuất ra Markdown.</p><button type="button" id="export">Xuất checklist</button></div></aside><main><header><h1>Xử lý bảng hàng tỷ dòng</h1><p>Từ một API tìm vé chậm đến quyết định chia dữ liệu qua nhiều máy. Tám bài thực hành dành cho kỹ sư backend, có dữ liệu tái tạo được, kết quả đối chứng và một buổi xử lý sự cố cuối khóa.</p>
+</header><section id="review"><h2>Đọc lại bài gốc</h2><p>Hãy đặt mình vào ca trực của dịch vụ bán vé. Sau khi thêm tìm kiếm theo số điện thoại, khách phải đợi dù kết quả chỉ có năm đơn. Cùng lúc, bộ phận đối soát đọc gần hết bảng để chốt doanh thu. Cả hai câu SQL có thể hiện chữ “scan”. Với API, câu hỏi là vì sao phải duyệt nhiều dữ liệu để tìm năm đơn. Với đối soát, câu hỏi là bao lâu thì đọc xong tập dữ liệu bắt buộc, có làm chậm đặt vé và có đếm tiền hai lần khi job chạy lại không.</p>
+<p>Bài gốc <em>Esri award-winning Solution Architect chia sẻ về cách xử lý với Database hàng tỷ Rows</em> đã nêu đúng các lựa chọn lớn. Bảng dưới ghi rõ những chỗ cần đào sâu trước khi áp dụng vào hệ thống thật.</p>
+<table>
+<thead>
+<tr>
+  <th>Ý trong bài gốc</th>
+  <th>Điểm cần làm rõ</th>
+  <th>Cách kiểm tra trong cẩm nang</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Full scan trên bảng lớn có chi phí cao</td>
+  <td>Scan có thể đọc từ cache. Đọc vài dòng kết quả và tổng hợp 86% bảng có mục tiêu khác nhau.</td>
+  <td>Bài 1 và 7. Đối chiếu kết quả, tỷ lệ chọn lọc và thời gian hoàn tất.</td>
+</tr>
+<tr>
+  <td>Tạo index cho email, ngày, hoặc cột tìm kiếm</td>
+  <td>Cùng một index có thể được quét toàn bộ hoặc được dùng để tìm một khoảng hẹp. Thứ tự cột, thứ tự sort và chi phí ghi quyết định giá trị.</td>
+  <td>Bài 2–3. So sánh lookup, hậu tố và hai kiểu phân trang.</td>
+</tr>
+<tr>
+  <td>B-tree và LSM giúp truy xuất dữ liệu</td>
+  <td>B-tree của một access path và kiến trúc ghi LSM là hai quyết định ở các tầng khác nhau. Compaction dùng lại phần I/O vừa tiết kiệm ở đường ghi.</td>
+  <td>Bài 2 và 8. Đếm lượt dò run, dữ liệu hợp nhất và thử thêm trên RocksDB.</td>
+</tr>
+<tr>
+  <td>Partition theo tháng giúp loại bỏ phần dữ liệu thừa</td>
+  <td>Query cần điều kiện suy ra được từ partition key. PK/UNIQUE và cách xóa dữ liệu cũ ảnh hưởng thiết kế.</td>
+  <td>Bài 5. Xem tên partition do MySQL chọn, so với bảng phẳng có index.</td>
+</tr>
+<tr>
+  <td>Shard theo user để phân tải</td>
+  <td>Số dòng, QPS và số byte của từng shard có thể lệch theo ba cách khác nhau. Tra theo email/điện thoại có thể phải hỏi toàn cụm.</td>
+  <td>Bài 6. Đếm đích truy cập và chủ động bỏ một shard để thấy kết quả thiếu.</td>
+</tr>
+<tr>
+  <td>Nhúng danh sách following trong profile</td>
+  <td>Lấy tất cả following, kiểm tra membership, tìm followers ngược và đếm followers là bốn yêu cầu khác nhau.</td>
+  <td>Bài 4. So sánh JSON với bảng cạnh, sau đó ngắt worker và phát lại sự kiện.</td>
+</tr>
+</tbody>
+</table>
+</section><section id="start"><h2>Chuẩn bị và cách học</h2><p>Giải nén bộ thực hành. Mở Terminal ở thư mục chứa <code>labs/</code> và <code>bai-tong-hop/</code>. Bộ chính dùng Python 3.9+ và SQLite có JSON1. macOS/Linux chạy các lệnh dưới đây. Windows có thể dùng WSL hoặc đổi <code>python3</code> thành <code>py</code> cho các bài Python. Riêng phần partition native dùng Docker đang chạy và image MySQL 8.4. Phần kiểm tra LSM trên engine thật dùng <code>db_bench</code> của RocksDB.</p>
+<pre><code class="language-sh">python3 --version
+python3 -c &quot;import sqlite3; c=sqlite3.connect(':memory:'); print(sqlite3.sqlite_version, c.execute('select json_valid(?)', ('[]',)).fetchone())&quot;
+python3 labs/lab.py 1
+</code></pre>
+<p>Mỗi lần chạy <code>lab.py</code> tạo dữ liệu mới, tự kiểm tra kết quả và dọn thư mục tạm. Bài tổng hợp giữ lại file DB để bạn tự sửa. Học từ 1 đến 8. Sau mỗi bài, lưu plan, phép đo và quyết định vào checklist. Khi đủ ba mục, chuyển sang bài kế. Thời lượng bên dưới là ước tính cho một lượt chạy, đọc plan và viết kết luận.</p>
+<table>
+<thead>
+<tr>
+  <th>Bài</th>
+  <th>Câu hỏi phải trả lời</th>
+  <th>Thời lượng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1</td>
+  <td>Scan đang lãng phí công việc ở đâu?</td>
+  <td>30 phút</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>Một index mua được bao nhiêu tốc độ đọc, đổi bao nhiêu chi phí ghi?</td>
+  <td>45 phút</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>Vì sao trang sâu vẫn chậm sau khi đã thêm index?</td>
+  <td>45 phút</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>Thay đổi mô hình đọc có giữ được đúng số follower sau retry?</td>
+  <td>60 phút</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td>Query thật sự đọc mấy partition và việc lưu trữ cũ có dễ hơn?</td>
+  <td>60 phút</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td>Shard key đưa request về một nơi hay phát tán khắp cụm?</td>
+  <td>45 phút</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td>Thêm worker có rút ngắn batch mà vẫn đối soát đúng?</td>
+  <td>45 phút</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td>Bloom filter và compaction chuyển chi phí giữa đọc và ghi ra sao?</td>
+  <td>45 phút</td>
+</tr>
+</tbody>
+</table>
+<h3>Quy ước đo</h3>
+<p>Dữ liệu gồm 180.000 đơn từ tháng 1 đến tháng 4/2026. Đơn vị tiền là số nguyên. Khoảng một nửa số đơn thuộc tenant 1. Cứ bảy đơn có một đơn hủy. Ngày lặp lại có chủ đích để làm lộ lỗi cursor thiếu khóa phụ. Số điện thoại lưu dưới dạng chuỗi để giữ số 0 đầu tiên. Dữ liệu mẫu chỉ dùng 28 ngày đầu mỗi tháng. Mốc nghiệp vụ trong lab dùng UTC.</p>
+<ul>
+<li><strong>Chốt tính đúng trước.</strong> Đối chiếu ID, thứ tự, COUNT và SUM theo từng bài. Hãy thử cả giá trị tồn tại lẫn giá trị vắng mặt. Một query bỏ mất khách có thể nhanh bất thường.</li>
+<li><strong>Chỉ đổi một yếu tố.</strong> Giữ cùng dữ liệu, tham số, phiên bản và máy. Mỗi query được làm nóng một lần rồi lấy nhiều mẫu bằng đồng hồ đơn điệu. p50 là trung vị. p95 lấy mẫu ở hạng <code>ceil(0,95 × n)</code>. Với 21 lần chạy, đó là mẫu thứ 20. Kết quả ghi đơn vị ms. Thời gian seed nằm ngoài phép đo.</li>
+<li><strong>Phân biệt ba lớp số liệu.</strong> <code>EXPLAIN QUERY PLAN</code> của SQLite mô tả access path. <code>EXPLAIN ANALYZE</code> của MySQL thực thi SELECT và báo số liệu theo iterator. Latency end-to-end của API còn bao gồm chờ trong connection pool, mạng, đọc kết quả và mã ứng dụng. Trong MySQL, đọc node con trước, xem <code>actual rows × loops</code> để ước lượng số dòng iterator phát ra, xem cả số dòng bị lọc ở node cha. Thời gian node cha thường gồm công việc node con, cộng tất cả sẽ đếm lặp.</li>
+<li><strong>Ghi điều kiện bất lợi.</strong> Thử thêm tenant nóng/lạnh, ngày cao điểm, page sâu, số điện thoại không tồn tại. Số đo một client trên laptop có thể dùng để giải thích cơ chế. Để xét SLO, replay phân bố tham số và tỷ lệ đọc/ghi đại diện, ghi throughput và p95/p99 theo cửa sổ. So sánh cùng mức tải yêu cầu, theo dõi cả lỗi và số request đã hoàn tất.</li>
+<li><strong>Sổ đo mẫu.</strong> Điền <code>engine/version | dataset | query+tham số | concurrency | cache | số mẫu | plan | kết quả đúng | p50/p95 | tác dụng phụ | quyết định</code>. Phép đo ghi của bài 2 gồm rollback, số đo batch của bài 7 dùng 11 mẫu. Chúng trả lời các câu hỏi riêng.</li>
+</ul>
+<p>Tài liệu tra cứu về <a href="https://www.sqlite.org/eqp.html">plan SQLite</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/explain.html">EXPLAIN của MySQL</a>.</p>
+</section><section id="bai-1"><h2>Bài 1. Đọc execution plan và thiết lập baseline</h2><p><strong>Sự cố.</strong> CSKH tra một thuê bao. Phép lọc trả chưa đến một phần vạn bảng. Job đối soát cũng scan nhưng chỉ được hoàn tất nếu cộng mọi đơn đã trả tiền. Hãy viết trước dự đoán của bạn về số bản ghi khớp và lý do hai truy vấn có deadline khác nhau.</p>
+<pre><code class="language-sh">python3 labs/lab.py 1
+python3 labs/lab.py 1 --rows 360000
+</code></pre>
+<pre><code class="language-sql">-- SQLite. Chạy tự động trong bài 1.
+EXPLAIN QUERY PLAN
+SELECT id FROM orders WHERE phone='0900000042' ORDER BY id;
+
+SELECT COUNT(*), SUM(amount)
+FROM orders WHERE status='paid';
+</code></pre>
+<p>Trên seed mặc định, lookup trả 5/180.000 dòng, khoảng 0,0028%. Report sử dụng 154.286 dòng, tổng 92.494.315. Cả hai plan đều là <code>SCAN orders</code>. Chênh lệch nằm ở lượng dữ liệu có ích cho từng người gọi. Nếu schema là <code>users(id,email)</code> của ví dụ gốc, cùng phép thử là <code>SELECT id FROM users WHERE email=?</code>. Nếu email phải duy nhất theo tenant, hãy kiểm tra và ràng buộc đúng cặp <code>(tenant_id,email)</code>.</p>
+<p><strong>Cách đọc bằng chứng.</strong> Khi nhân đôi seed với cùng công thức, số lần xuất hiện của điện thoại cũng có thể tăng. Ghi cả số kết quả. Một đường tăng latency theo kích thước bảng củng cố giả thuyết về chi phí scan. Nếu bảng nằm trong RAM, chi phí có thể chủ yếu là CPU và băng thông bộ nhớ. Ở production, đối chiếu tỷ lệ cache miss, storage latency và CPU trong đúng cửa sổ truy vấn, rồi mới quy nguyên nhân cho đĩa.</p>
+<p><strong>Quyết định.</strong> Dùng lookup làm ứng viên cho bài 2. Với report, giữ bản scan làm kết quả chuẩn cho bài 7. Hoàn thành khi giải thích được vì sao một full scan đáng sửa còn full scan kia có thể được giữ.</p>
+<div class="checkpoint" data-lesson="0"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="0-0"><span>Lưu hai plan và COUNT/SUM đúng trên seed 180.000 dòng.</span></label><label><input type="checkbox" data-item="0-1"><span>Thử thêm một kích thước, ghi số dòng khớp và p95 ở cả hai lần.</span></label><label><input type="checkbox" data-item="0-2"><span>Quyết định truy vấn nào cần giảm lượng dữ liệu đọc, giải thích bằng tỷ lệ chọn lọc.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="0" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#bai-2">Đến bài kế tiếp →</a></div></section><section id="bai-2"><h2>Bài 2. Thiết kế B-tree cho truy vấn tra cứu</h2><p><strong>Sự cố.</strong> Sau khi thêm tìm khách theo số điện thoại, dịch vụ chậm dù truy vấn theo khóa chính vẫn nhanh. Điện thoại có thể xuất hiện trong nhiều đơn. Đặt <code>UNIQUE(phone)</code> sẽ thay đổi nghiệp vụ.</p>
+<pre><code class="language-sh">python3 labs/lab.py 2
+</code></pre>
+<pre><code class="language-sql">CREATE INDEX ix_phone ON orders(phone);
+-- SQLite dùng ANALYZE. MySQL dùng ANALYZE TABLE orders.
+ANALYZE;
+EXPLAIN QUERY PLAN
+SELECT id FROM orders WHERE phone='0900000042' ORDER BY id;
+EXPLAIN QUERY PLAN
+SELECT id FROM orders WHERE substr(phone,-4)='0042';
+</code></pre>
+<p>B-tree giữ key theo thứ tự. Với phép bằng, engine có thể tìm đầu dải số điện thoại và đọc các entry liền nhau. Trong lab, <code>id INTEGER PRIMARY KEY</code> là rowid của SQLite nên secondary index đã đủ trả về ID. Với InnoDB, secondary index chứa cột khóa chính. Lấy thêm <code>amount</code> có thể phải đọc tiếp bản ghi theo PK. Trước khi thêm <code>amount</code> vào index để bao phủ query, hãy đo số lượt đọc giảm và kích thước index tăng.</p>
+<p><strong>Kết quả đã chạy.</strong> Plan đổi từ <code>SCAN orders</code> sang <code>SEARCH ... USING COVERING INDEX ix_phone (phone=?)</code>; vẫn trả cùng 5 ID. p95 3,555 → 0,006 ms. File DB tăng 3.411.968 byte, gồm cả trang thống kê. Ghi 2.000 dòng vào một transaction rồi rollback có p50 0,897 → 1,861 ms. Chi phí commit bền vững và cạnh tranh giữa writer cần phép thử riêng. Truy vấn hậu tố hiện <code>SCAN ... USING COVERING INDEX</code>: engine vẫn phải duyệt index vì hậu tố không tạo được một khoảng hẹp từ đầu khóa.</p>
+<p><strong>Đưa vào dịch vụ.</strong> Chuẩn hóa số điện thoại nhất quán lúc ghi và lúc tìm. Nếu nhập theo quốc gia, xác định quy tắc với nghiệp vụ trước khi backfill. Hậu tố bốn chữ số có độ chọn lọc thấp và thường cần thêm phạm vi tenant. Với InnoDB, thử <code>ALTER TABLE orders ADD INDEX ix_phone(phone), ALGORITHM=INPLACE, LOCK=NONE;</code> trên bản sao đại diện, theo dõi metadata lock lúc bắt đầu/kết thúc, dung lượng tạm, write latency và lag replica. Đặt ngưỡng quay lui theo SLO của dịch vụ. Khi cần đánh giá tác động bỏ index đã triển khai, MySQL cho thử <code>ALTER TABLE orders ALTER INDEX ix_phone INVISIBLE;</code> rồi <code>VISIBLE</code>; index vô hình vẫn tốn chi phí cập nhật. Chỉ xóa khi đã xác nhận các workload khác.</p>
+<p>Tài liệu về <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html">secondary index của InnoDB</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-performance.html">chi phí online DDL</a>.</p>
+<div class="checkpoint" data-lesson="1"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="1-0"><span>Xác minh trả cùng 5 ID và trường hợp không có kết quả.</span></label><label><input type="checkbox" data-item="1-1"><span>Ghi plan trước/sau, p95 lookup, dung lượng tăng và thời gian ghi 2.000 dòng.</span></label><label><input type="checkbox" data-item="1-2"><span>Giải thích plan tìm theo hậu tố, đề xuất cách rollout và thu hồi index.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="1" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#bai-3">Đến bài kế tiếp →</a></div></section><section id="bai-3"><h2>Bài 3. Composite index và phân trang theo cursor</h2><p><strong>Sự cố.</strong> Màn hình lịch sử đơn của tenant lớn trả nhanh ở trang đầu, chậm ở trang thứ 668. Hai vấn đề có thể cùng tồn tại: phải sort nhiều dòng và phải bỏ qua 20.000 kết quả đã tìm được.</p>
+<pre><code class="language-sh">python3 labs/lab.py 3
+</code></pre>
+<pre><code class="language-sql">CREATE INDEX ix_feed ON orders(tenant,status,created DESC,id DESC);
+
+SELECT id,created FROM orders WHERE tenant=1 AND status='paid'
+ORDER BY created DESC,id DESC LIMIT 30 OFFSET 20000;
+
+-- Bind ngày và ID cuối trang trước. Cả hai cột đều NOT NULL trong thiết kế thật.
+SELECT id,created FROM orders WHERE tenant=? AND status='paid'
+  AND (created,id)&lt;(?,?)
+ORDER BY created DESC,id DESC LIMIT 30;
+</code></pre>
+<p>Hai điều kiện bằng thu hẹp miền tìm kiếm. Trong miền đó, index đã có thứ tự cần trả. <code>id</code> giúp xác định thứ tự giữa các đơn cùng ngày. Bỏ <code>id</code> khỏi cursor có thể nhảy qua toàn bộ phần còn lại của một ngày. Đổi UI sang sort theo số tiền là một query pattern mới. Endpoint truy vấn mọi trạng thái cũng cần xem lại thứ tự cột vì <code>status</code> đứng trước <code>created</code>. Index có thể giúp lọc một phần mà engine vẫn phải sort.</p>
+<p><strong>Thử ba trạng thái của cùng trang.</strong> Không index: plan có <code>USE TEMP B-TREE FOR ORDER BY</code>, p95 27,752 ms. Có index nhưng dùng OFFSET: p95 0,317 ms. Cùng index và cursor đã biết: p95 0,065 ms. Script đối chiếu đủ 30 ID theo đúng thứ tự. Bước lấy cursor bằng OFFSET chỉ dùng để tìm đúng biên trong thí nghiệm. Trong API, client gửi lại cursor của trang trước. MySQL kèm biến thể <code>created &lt; ? OR (created = ? AND id &lt; ?)</code> để bạn xem range thực sự qua <code>EXPLAIN ANALYZE</code>.</p>
+<p><strong>Tình huống thay đổi dữ liệu.</strong> Nếu thêm đơn mới hơn sau khi đọc trang 1, OFFSET có thể lặp dòng. Cursor ổn định hơn với khóa sort bất biến. Nếu đơn đổi trạng thái, bị xóa hoặc <code>created</code> bị sửa, kết quả giữa hai request vẫn có thể đổi. Muốn xuất toàn bộ tập tại một thời điểm phải thiết kế snapshot hoặc watermark với quy tắc cho cập nhật/xóa. Token cursor nên gắn với tenant, bộ lọc và thứ tự. Vẫn kiểm tra quyền tenant tại server. Ghi vào checklist cách API xử lý nhu cầu “nhảy tới trang 1.000”.</p>
+<p>Tài liệu về <a href="https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html">thứ tự cột trong index MySQL</a>.</p>
+<div class="checkpoint" data-lesson="2"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="2-0"><span>Lưu plan ở ba trạng thái và xác nhận thứ tự 30 ID giống nhau.</span></label><label><input type="checkbox" data-item="2-1"><span>Ghi p95 OFFSET/cursor ở trang sâu, giải thích vai trò khóa phụ ID.</span></label><label><input type="checkbox" data-item="2-2"><span>Nêu hành vi khi insert mới, đổi sort key và yêu cầu nhảy trang.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="2" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#bai-4">Đến bài kế tiếp →</a></div></section><section id="bai-4"><h2>Bài 4. Đổi mô hình dữ liệu cho quan hệ follow</h2><p><strong>Tình huống.</strong> Đọc profile có ba thao tác nóng: Alice đã follow Bob chưa, ai đang follow Bob, và Bob có bao nhiêu follower. Một profile nhỏ được đọc trọn vẹn có thể phù hợp với mảng JSON. Khi số quan hệ tăng, hãy xem từng thao tác đọc và cả lần ghi đồng thời vào cùng profile.</p>
+<pre><code class="language-sh">python3 labs/lab.py 4
+</code></pre>
+<pre><code class="language-sql">CREATE TABLE follows(follower INTEGER, target INTEGER, PRIMARY KEY(follower,target));
+CREATE INDEX ix_target ON follows(target,follower);
+SELECT EXISTS(SELECT 1 FROM follows WHERE follower=? AND target=?);
+SELECT follower FROM follows WHERE target=? AND follower&gt;? ORDER BY follower LIMIT 50;
+SELECT COUNT(*) FROM follows WHERE target=?;
+-- SQLite JSON1: tìm membership trong profile đã định danh.
+SELECT EXISTS(SELECT 1 FROM profile,json_each(profile.following) j
+              WHERE profile.id=? AND j.value=?);
+</code></pre>
+<p><strong>Thí nghiệm A.</strong> Tìm phần tử cuối trong mảng 10.000 following và tìm cùng cạnh theo PK. p95 lần lượt 0,303 và 0,0012 ms. Thử cả ID vắng mặt. Phép đo này trả lời membership trên representation cụ thể của SQLite. Nếu ứng dụng luôn cần lấy toàn bộ 20 following của một profile, hãy đo riêng thời gian truyền, parse và cập nhật tài liệu. Khi hai request cùng đọc rồi ghi lại nguyên mảng, cần cơ chế chống ghi đè bản cập nhật của nhau.</p>
+<p><strong>Thí nghiệm B.</strong> Đếm 90.000 follower của một tài khoản bằng reverse index. Index tìm đúng dải nhưng COUNT còn phải duyệt các cạnh. Bảng <code>counts(target PRIMARY KEY,total)</code> trả một dòng. p95 của COUNT 2,607 ms, của counter 0,0073 ms. Đổi lại, sau khi ghi cạnh mới nhưng chưa chạy worker, nguồn đã là 90.001 còn counter vẫn là 90.000.</p>
+<p><strong>Giao dịch và khôi phục.</strong> Bài chạy hai transaction cục bộ. Transaction nguồn thay đổi cạnh; chỉ khi cạnh thực sự được thêm/xóa mới ghi sự kiện +1/−1 vào outbox cùng transaction. Worker dùng <code>event_id</code> bất biến. Cùng một transaction ở đích, worker chèn ID vào bảng đã áp dụng và chỉ cộng delta nếu chèn mới. ACK sau commit. Mã đầy đủ ở hàm <code>follow()</code>. Lab seed sẵn counter cho target 42; hệ thống có target mới cần UPSERT để khởi tạo counter.</p>
+<pre><code class="language-sql">-- Minh họa phần apply cho target đã có, cú pháp SQLite.
+BEGIN;
+INSERT OR IGNORE INTO applied(event_id) VALUES (?);
+-- Ứng dụng chỉ chạy câu kế khi rowcount của INSERT bằng 1.
+UPDATE counts SET total=total+? WHERE target=?;
+COMMIT;
+</code></pre>
+<p>Lab ngắt worker sau UPDATE trước COMMIT, giao lại cùng event sau khi commit thành công, rồi unfollow và replay. Kết quả cuối là 90.000 ở cả hai phía và đúng hai sự kiện phân biệt. Ngoài production, theo dõi tuổi sự kiện chưa xử lý lâu nhất, định kỳ đối soát một mẫu counter với bảng cạnh. Backfill read model cần snapshot cùng watermark và replay phần sau watermark để tránh đếm hai lần. Nếu độ trễ cho phép bằng 0, cân nhắc cập nhật đồng bộ trong transaction và đo contention trên tài khoản nổi tiếng.</p>
+<p>Đọc thêm về <a href="https://microservices.io/patterns/data/transactional-outbox.html">transactional outbox và duplicate delivery</a>.</p>
+<div class="checkpoint" data-lesson="3"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="3-0"><span>So sánh membership của mảng 10.000 phần tử với bảng cạnh.</span></label><label><input type="checkbox" data-item="3-1"><span>Ghi độ lệch counter khi worker dừng, rồi kiểm tra crash/replay/unfollow.</span></label><label><input type="checkbox" data-item="3-2"><span>Chọn nguồn chuẩn, độ trễ cho phép và cách rebuild không đếm hai lần.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="3" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#bai-5">Đến bài kế tiếp →</a></div></section><section id="bai-5"><h2>Bài 5. Partition theo tháng và vòng đời dữ liệu</h2><p><strong>Sự cố.</strong> Bên vận hành đối soát tháng 3 và cần loại bỏ dữ liệu hết hạn theo tháng. Chỉ mục trên thời gian có thể đủ cho truy vấn đọc. Partition có giá trị riêng nếu tách hoặc xóa cả kỳ dữ liệu là công việc lặp lại. Trước khi thay schema, hãy so cả hai lợi ích.</p>
+<pre><code class="language-sh">python3 labs/lab.py 5
+# Khi Docker đang chạy. Lưu toàn bộ EXPLAIN, gồm cột partitions.
+sh labs/mysql84.sh &gt; mysql84-plan.txt
+</code></pre>
+<p><strong>Hai mức thực nghiệm.</strong> Python tạo bốn bảng tháng trong SQLite và ứng dụng chọn thủ công bảng tháng 3. Bảng phẳng và bảng tháng cùng trả 44.996 dòng, tổng 26.959.078. p95 là 9,620 và 3,210 ms. Muốn kiểm chứng <strong>optimizer tự prune</strong>, chạy script MySQL. Script dựng container tạm, không publish cổng, chạy dữ liệu seed và dọn container sau khi xong. Kết quả MySQL dưới đây là tiêu chí để bạn đối chiếu khi chạy. Trong lần biên soạn, Docker chưa khởi động và MySQL cục bộ không khởi tạo được, nên không có số benchmark native.</p>
+<pre><code class="language-sql">-- Trích từ labs/mysql84.sql. Ví dụ rút gọn có đủ DDL để hiểu ranh giới.
+CREATE TABLE events_by_month (
+  id BIGINT NOT NULL, created DATE NOT NULL, amount INT NOT NULL,
+  PRIMARY KEY(id,created)
+) ENGINE=InnoDB PARTITION BY RANGE COLUMNS(created) (
+  PARTITION p_before VALUES LESS THAN ('2026-03-01'),
+  PARTITION p_mar    VALUES LESS THAN ('2026-04-01'),
+  PARTITION p_future VALUES LESS THAN (MAXVALUE)
+);
+
+EXPLAIN FORMAT=TRADITIONAL SELECT SUM(amount) FROM events_by_month
+WHERE created&gt;='2026-03-01' AND created&lt;'2026-04-01';
+</code></pre>
+<p><strong>Trong file plan của script thực tế</strong>, tìm <code>orders_p</code>. Điều kiện <code>[01/03,01/04)</code> phải cho thấy <code>p_mar</code>. Truy vấn chỉ có <code>phone</code> có thể dùng index cục bộ nhưng phải xét nhiều partition. Đọc cột <code>partitions</code> và <code>key</code> cùng nhau. So ba phương án: bảng phẳng ban đầu, bảng partition, và bảng phẳng có <code>(created,amount)</code> đủ bao phủ. Nếu cách thứ ba đạt ngân sách, lý do chuyển sang partition có thể đến từ retention. Ở mô hình timestamp, tính biên tháng theo múi giờ nghiệp vụ rồi bind hai mốc UTC. Dùng khoảng nửa mở để bản ghi đúng 00:00 ngày đầu tháng sau chỉ thuộc một kỳ.</p>
+<p><strong>Ba quyết định trước khi triển khai.</strong></p>
+<ol>
+<li>Trong MySQL, mọi unique key trên bảng partition phải bao hàm cột partition key. <code>PRIMARY KEY(id,created)</code> cho phép cùng ID ở hai ngày. Nếu API hứa ID duy nhất toàn hệ thống, cần cơ chế khác có tính cưỡng chế, ví dụ bảng registry với <code>id PRIMARY KEY</code> trong cùng transaction. MySQL 8.4 không hỗ trợ foreign key trên bảng InnoDB có user-defined partitioning, cả chiều tham chiếu lẫn được tham chiếu. Kiểm kê các ràng buộc hiện tại trước khi chuyển bảng quan hệ.</li>
+<li>Quản lý partition tương lai theo lịch. Với <code>MAXVALUE</code>, có thể tách phần chờ bằng <code>ALTER TABLE orders_p REORGANIZE PARTITION p_future INTO (PARTITION p_may VALUES LESS THAN ('2026-06-01'), PARTITION p_future VALUES LESS THAN (MAXVALUE));</code>. Kiểm tra dữ liệu đã đi vào phần chờ bao nhiêu và metadata lock khi đổi. Sau khi drop partition RANGE cũ nhất, một insert đến muộn có ngày quá khứ có thể rơi vào partition đầu tiên còn lại. Hãy quyết định rõ cửa nhận dữ liệu muộn và cách cách ly chúng.</li>
+<li>Script drop tháng 1 trên <strong>bản sao lab</strong> và trả <code>retention_ok=1</code> nếu số dòng mất đi đúng bằng số dòng của partition đó. Trong vận hành, chốt cutoff và legal hold theo nghiệp vụ, xuất bản lưu, kiểm tra COUNT/SUM hoặc checksum và diễn tập restore trước khi bỏ dữ liệu gốc. <code>DROP PARTITION</code> tác động toàn kỳ. Đặt tên partition trong lệnh quản trị và kiểm tra lại biên của nó.</li>
+</ol>
+<p><strong>Cửa hoàn thành.</strong> Chứng minh cùng COUNT/SUM trước và sau. Nếu mới chạy SQLite, đánh dấu “mô phỏng đạt”, giữ ô xác nhận native mở cho đến khi có tên partition trong plan. Tài liệu <a href="https://dev.mysql.com/doc/refman/8.4/en/partitioning-pruning.html">partition pruning</a>, <a href="https://dev.mysql.com/doc/refman/8.4/en/partitioning-limitations-partitioning-keys-unique-keys.html">quy tắc unique key</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/partitioning-management-range-list.html">quản lý RANGE</a> và <a href="https://dev.mysql.com/doc/refman/8.4/en/partitioning-limitations-storage-engines.html">giới hạn foreign key</a>.</p>
+<div class="checkpoint" data-lesson="4"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="4-0"><span>Chạy mô phỏng và đối chiếu COUNT/SUM giữa bảng phẳng và tháng 3.</span></label><label><input type="checkbox" data-item="4-1"><span>Chạy MySQL native, lưu cột partitions của hai truy vấn và retention_ok=1.</span></label><label><input type="checkbox" data-item="4-2"><span>So với bảng có index thời gian, nêu ảnh hưởng lên unique key, dữ liệu muộn và restore.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="4" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#bai-6">Đến bài kế tiếp →</a></div></section><section id="bai-6"><h2>Bài 6. Chọn shard key và xử lý fan-out</h2><p><strong>Tình huống.</strong> Hệ thống phục vụ nhiều hãng xe. API đối tác có <code>tenant_id</code> còn màn hình CSKH chỉ có số điện thoại. Nếu shard theo tenant, đơn hàng và chi tiết của một hãng dễ đặt cùng nơi. Dịch vụ CSKH sẽ phải trả chi phí tra cứu khác.</p>
+<pre><code class="language-sh">python3 labs/lab.py 6
+</code></pre>
+<pre><code class="language-python"># Rút từ workload. shards là bốn connection độc lập.
+shard_id = tenant_id % 4
+orders = shards[shard_id].execute(
+    &quot;SELECT id FROM orders WHERE tenant=? AND phone=? ORDER BY id&quot;,
+    (tenant_id, phone),
+).fetchall()
+# Khi thiếu tenant, truy từng shard có index phone rồi hợp nhất.
+all_hits = sorted(row for db in shards for row in
+                  db.execute(&quot;SELECT id FROM orders WHERE phone=?&quot;, (phone,)))
+</code></pre>
+<p><strong>Bằng chứng.</strong> Bốn file DB độc lập có 22.264 / 112.272 / 23.192 / 22.272 đơn. Shard 1 giữ khoảng 62,4%. Truy vấn có tenant liên hệ một đích, còn truy bằng phone toàn hệ thống liên hệ bốn đích. Cả hai cùng trả năm ID trên trường hợp đã chọn. Thử giả lập bỏ phản hồi shard 1: số khớp còn 0. Với API yêu cầu đầy đủ, phải báo lỗi hoặc trả trạng thái incomplete có quy ước rõ. Trả một mảng rỗng như thể tìm thành công có thể khiến CSKH kết luận khách chưa mua vé.</p>
+<p><strong>Diễn giải.</strong> Bốn file cùng máy giúp kiểm tra router và hậu quả mất một shard. p95 tại đây không đo được RTT liên vùng, độc lập tài nguyên hay throughput của bốn máy. Với fan-out song song, latency phụ thuộc đích chậm nhất cộng thời gian merge. Fan-out cũng nhân số kết nối và QPS nội bộ. Đo thêm top tenant theo ghi/giây, byte/giây và hàng chờ pool. Phân bố row đều vẫn có thể có hot shard.</p>
+<table>
+<thead>
+<tr>
+  <th>Shard key</th>
+  <th>Access path được lợi</th>
+  <th>Chi phí phải xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Tenant</td>
+  <td>Transaction đặt đơn cùng hãng, query đã có tenant</td>
+  <td>Hãng lớn quá nóng. Có thể tách riêng hoặc thêm bucket bên trong tenant, làm một số query phải fan-out.</td>
+</tr>
+<tr>
+  <td>Order ID đã băm</td>
+  <td>Tra một đơn từ ID, dàn ghi nếu hash phân bố tốt</td>
+  <td>Lịch sử khách và report theo hãng cần directory, read model hoặc fan-out.</td>
+</tr>
+<tr>
+  <td>Thời gian theo range</td>
+  <td>Di chuyển dữ liệu cũ nguyên kỳ</td>
+  <td>Gần như toàn bộ đơn mới có thể dồn vào range hiện tại.</td>
+</tr>
+<tr>
+  <td>Directory điện thoại → tập shard</td>
+  <td>Giảm fan-out ở màn hình CSKH</td>
+  <td>Một số điện thoại có thể tồn tại ở nhiều hãng. Phải xử lý đổi số, stale mapping, retry và đối soát với nguồn.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Khi phải chuyển shard.</strong> Tách bucket logic khỏi số máy. Công thức trực tiếp <code>tenant % N</code> trong lab làm nhiều key đổi nhà khi N đổi. Ở production có thể dùng bucket ổn định và bảng ánh xạ bucket → shard có version. Chọn một bucket nhỏ, chụp snapshot có vị trí binlog/CDC, copy lịch sử, replay thay đổi theo khóa ổn định, đối chiếu count/checksum theo range và shadow-read mẫu. Khi bắt kịp, chặn writer cũ theo epoch, drain request cũ rồi đổi router. Nếu đã nhận ghi trên shard mới, quay lui cần đồng bộ ngược hoặc xử lý delta trước khi mở lại writer cũ. Với chuyển tiền hay giữ ghế, xác định nơi sở hữu invariant; hai shard commit riêng có thể để lại một nửa nghiệp vụ. Thử lỗi timeout sau commit bằng idempotency key.</p>
+<p>Tài liệu về <a href="https://vitess.io/docs/24.0/reference/features/sharding/">Vitess, sharding và Primary Vindex</a>.</p>
+<div class="checkpoint" data-lesson="5"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="5-0"><span>Ghi kích thước bốn shard, tỷ lệ shard lớn nhất và số đích trên mỗi truy vấn.</span></label><label><input type="checkbox" data-item="5-1"><span>Tái hiện bỏ shard 1 và giải thích cách API báo dữ liệu chưa đầy đủ.</span></label><label><input type="checkbox" data-item="5-2"><span>Chọn shard key, nêu rủi ro hot tenant và quy trình chuyển quyền ghi.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="5" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#bai-7">Đến bài kế tiếp →</a></div></section><section id="bai-7"><h2>Bài 7. Chia batch scan cho nhiều worker</h2><p><strong>Sự cố.</strong> Đối soát cuối ngày cần COUNT và SUM cho phần lớn đơn. Một index thêm vào đường ghi chưa chắc làm giảm đủ dữ liệu đọc. Ta chia miền ID thành khoảng rời nhau để từng worker tính subtotal rồi merge.</p>
+<pre><code class="language-sh">python3 labs/lab.py 7
+python3 labs/lab.py 7 --rows 600000
+</code></pre>
+<pre><code class="language-sql">-- Mỗi worker nhận một khoảng [lo, hi). Đọc cùng bộ dữ liệu cố định.
+SELECT COUNT(*),SUM(amount) FROM orders
+WHERE status='paid' AND id&gt;=? AND id&lt;?;
+</code></pre>
+<p><strong>Thiết kế đối chứng.</strong> Đo cùng snapshot theo ba cách: một query scan, bốn khoảng nối tiếp, và chính bốn khoảng đó chạy đồng thời. Bốn khoảng mặc định là [1,45001), [45001,90001), [90001,135001), [135001,180001). p50 đo được 5,616 / 7,973 / 2,814 ms. Số liệu bao gồm mở connection cho từng chunk ở hai biến thể chia khoảng. Cả ba cho 154.286 đơn và tổng 92.494.315. Chia việc nhưng chạy nối tiếp chậm hơn trong lần đo này. Trên máy chỉ có một lõi hoặc storage đã bão hòa, bốn worker cùng lúc có thể còn chậm hơn. Khi đo thêm, thử giữ connection sống giữa các chunk và ghi rõ biến nào đã đổi.</p>
+<p><strong>Đúng khi retry.</strong> Ghép COUNT bằng tổng các COUNT và ghép SUM bằng tổng các SUM. Với AVG, dùng <code>SUM(tổng)/SUM(số dòng)</code> có xử lý tập rỗng. Với COUNT DISTINCT, cộng distinct của từng khoảng chỉ đúng khi các tập khóa cần đếm rời nhau. Mỗi kết quả trung gian nên có key <code>(job_id,snapshot_id,chunk_id)</code> duy nhất. Retry ghi đè subtotal cũ trong cùng transaction hoặc upsert theo key. Cộng lại vào một total toàn cục mỗi lần nhận message sẽ đếm trùng khi ACK bị mất.</p>
+<p><strong>Snapshot và giới hạn tải.</strong> Lab đóng băng dữ liệu trong lúc đo. Bốn connection đọc DB đang thay đổi có thể thấy bốn thời điểm khác nhau. Chốt bản sao nhất quán hoặc snapshot của nguồn analytical trước khi phân việc. High-watermark trên ID chỉ giải quyết một phần trường hợp append-only; nó không bắt được UPDATE/DELETE trên ID cũ. Theo dõi tốc độ từng worker, thời gian chunk chậm nhất, replication lag và p95 đặt vé trong khi chạy job. Tăng worker đến khi thêm worker không giảm thời gian hoàn tất hoặc làm đường online vượt ngân sách. Trên nhiều host, còn cần đo thời gian chuyển dữ liệu và lượng bytes shuffle. Đây là điểm khác biệt giữa lab trên một máy và thực thi kiểu MapReduce phân tán.</p>
+<p>Đọc <a href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">MapReduce của Dean và Ghemawat</a>.</p>
+<div class="checkpoint" data-lesson="6"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="6-0"><span>Đối chiếu COUNT/SUM của một scan, bốn chunk nối tiếp và song song.</span></label><label><input type="checkbox" data-item="6-1"><span>Ghi p50/p95 của ba phương án và giả thuyết về I/O hoặc CPU.</span></label><label><input type="checkbox" data-item="6-2"><span>Giải thích snapshot và chứng minh chạy lại chunk không nhân đôi subtotal.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="6" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#bai-8">Đến bài kế tiếp →</a></div></section><section id="bai-8"><h2>Bài 8. Thử nghiệm LSM, Bloom filter và compaction</h2><p><strong>Tình huống.</strong> Dịch vụ nhận nhiều lần cập nhật cùng một khóa. Một số request lại kiểm tra khóa chưa từng tồn tại. Khi đánh giá engine LSM, cần biết workload tốn thời gian ở flush, lookup hay compaction. Tạo thêm SQL index trên InnoDB không chuyển InnoDB sang LSM.</p>
+<p><strong>Đường dữ liệu.</strong> Với RocksDB ở cấu hình có WAL, một lần ghi đi qua write-ahead log và memtable. Khi flush, dữ liệu đã sắp xếp đi vào SST file. Compaction hợp nhất các file, xử lý phiên bản cũ/tombstone theo snapshot còn sống và chính sách engine. Khi dò theo key, filter có thể loại file chắc chắn không có key. Kết quả “có thể có” vẫn cần bước xác minh. Nếu nhiều key thực sự tồn tại ở file đang đọc, bật filter có thể đem lại ít lợi ích hơn và còn tiêu tốn RAM/CPU.</p>
+<pre><code class="language-sh">python3 labs/lab.py 8
+</code></pre>
+<p><strong>Thực nghiệm cơ chế.</strong> Mô hình Python tạo tám sorted run, mỗi run có 2.000 key chẵn cùng miền. Phiên bản mới nhất xóa key 42. Tra 1.999 key lẻ nằm trong khoảng min/max của mọi run. Đếm một lần dò khi phải tìm nhị phân trong một run sau bước lọc.</p>
+<table>
+<thead>
+<tr>
+  <th>Biến thể</th>
+  <th>Kết quả trên 1.999 key vắng mặt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Tám run chưa gộp, tắt filter</td>
+  <td>15.992 lần dò.</td>
+</tr>
+<tr>
+  <td>Cùng tám run, Bloom 10 bit/key với 7 vị trí hash</td>
+  <td>184 lần dò do false positive. Kết quả đọc không đổi cho mọi key kiểm tra.</td>
+</tr>
+<tr>
+  <td>Full merge còn một run, tắt filter</td>
+  <td>1.999 lần dò. Quá trình merge đọc 16.000 record, ghi lại 1.999 record còn sống.</td>
+</tr>
+</tbody>
+</table>
+<p>Thí nghiệm chạy trong RAM, đếm thao tác logic. Tám run có cùng bộ key nên filter cũng tương quan. Con số 184 không phải tỷ lệ false-positive chung cho mọi workload. Mô hình bỏ tombstone được vì đã hợp toàn bộ run và không có snapshot cũ. Gộp một phần trên dữ liệu thật mà bỏ tombstone sớm có thể khiến giá trị đã xóa xuất hiện trở lại.</p>
+<p><strong>Đo thêm trên RocksDB thật.</strong> Nếu có binary <code>db_bench</code>, xem trước <code>db_bench --help</code> để xác nhận build hỗ trợ <code>readmissing</code>, <code>bloom_bits</code>, <code>statistics</code>. Dùng hai thư mục trống khác nhau vì Bloom filter được tạo khi ghi SST. Tăng số key/giảm ngân sách cache nếu toàn bộ working set nằm trong RAM.</p>
+<pre><code class="language-sh">db_bench --version
+root=$(mktemp -d)
+for bits in 0 10; do
+  db_bench --db=&quot;$root/db-$bits&quot; --num=500000 --threads=1 --seed=42 \
+    --value_size=256 --bloom_bits=&quot;$bits&quot; --benchmarks=fillseq,compact,stats \
+    --statistics=1 &gt; &quot;$root/build-$bits.log&quot; 2&gt;&amp;1
+  db_bench --db=&quot;$root/db-$bits&quot; --use_existing_db=1 --num=500000 \
+    --reads=200000 --threads=1 --seed=42 --bloom_bits=&quot;$bits&quot; \
+    --benchmarks=readmissing,stats --statistics=1 --histogram=1 \
+    &gt; &quot;$root/read-$bits.log&quot; 2&gt;&amp;1
+done
+echo &quot;$root&quot;
+</code></pre>
+<p>Ghi ops/s, phân vị latency, số Bloom hữu ích, block cache hit/miss, kích thước SST và số byte compaction nếu bản build xuất những metric đó. Kiểm tra log của cả hai pha trước khi so. Giữ cùng phiên bản, key size, compression, cache và durability. Để nghiên cứu write amplification, thêm workload ghi đè kéo dài nhiều vòng flush, quan sát backlog sau khi ngừng ghi. Tính <strong>bytes ghi xuống storage / bytes logic ứng dụng ghi</strong> với định nghĩa nhất quán về WAL, SST và thời điểm chốt. Không lấy số record của mô hình Python thay cho byte vật lý. Pha RocksDB là bài mở rộng chưa chạy khi biên soạn.</p>
+<p>Tài liệu về <a href="https://github.com/facebook/rocksdb/wiki/RocksDB-Overview">cấu trúc RocksDB</a>, <a href="https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter">Bloom filter</a> và <a href="https://github.com/facebook/rocksdb/wiki/Benchmarking-tools">db_bench</a>.</p>
+<div class="checkpoint" data-lesson="7"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="7-0"><span>Ghi số lần dò cùng bộ absent key với và không có Bloom.</span></label><label><input type="checkbox" data-item="7-1"><span>Đối chiếu giá trị mới nhất và key đã xóa trước/sau full merge.</span></label><label><input type="checkbox" data-item="7-2"><span>Phân biệt số dò logic với I/O vật lý, đề xuất metric đo trên RocksDB thật.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="7" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#tong-hop">Đến bài kế tiếp →</a></div></section><section id="tong-hop"><h2>Bài toán tổng hợp. Ca trực ở dịch vụ bán vé</h2><p><strong>Đề bài cho người học.</strong> 08:15, tổng đài báo tìm vé chậm. Tenant lớn vừa mở bán ngày lễ. Màn hình lịch sử bị báo lặp đơn giữa hai trang; tài chính cần tổng doanh thu tháng trước, kể cả khi worker bị khởi động lại. Dữ liệu vận hành dự kiến 1,2 tỷ đơn, tăng 3 triệu/ngày. Một hãng chiếm 55% traffic giờ cao điểm. 70% lượt tìm của CSKH có tenant, 30% chỉ có điện thoại. Dữ liệu nóng lưu 90 ngày; báo cáo phải đọc được 18 tháng. Đây là giả định của đề bài. File lab chỉ có 180.000 dòng.</p>
+<table>
+<thead>
+<tr>
+  <th>Yêu cầu mô phỏng nghiệp vụ</th>
+  <th>Mục tiêu để thiết kế load test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Tra vé và trang kế tiếp</td>
+  <td>p95 end-to-end ≤ 80 ms tại 1.000 request đọc/giây, lỗi &lt; 0,1%. Lấy hai endpoint riêng.</td>
+</tr>
+<tr>
+  <td>Nhận đặt vé</td>
+  <td>300 ghi/giây, p95 ≤ 120 ms khi có đối soát. Một idempotency key chỉ tạo một đơn cho cùng tenant.</td>
+</tr>
+<tr>
+  <td>Báo cáo tháng</td>
+  <td>Chốt trên cùng snapshot trong 10 phút, sai số doanh thu bằng 0, chạy lại chunk không cộng đôi.</td>
+</tr>
+<tr>
+  <td>Thay đổi kiến trúc</td>
+  <td>Có thể dừng rollout khi p95 hoặc replication lag tăng quá ngân sách. Tra cứu toàn hệ thống không được âm thầm thiếu shard.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Làm phần này trước khi đọc lời giải.</strong> Viết ba giả thuyết theo thứ tự ưu tiên. Với mỗi giả thuyết, ghi tín hiệu khiến bạn bác bỏ nó. Quyết định điều tra gì trước khi thêm index, tách bảng, tạo read model hoặc xin thêm máy.</p>
+<pre><code class="language-sh">python3 bai-tong-hop/case.py init case.sqlite
+python3 bai-tong-hop/case.py check case.sqlite
+python3 bai-tong-hop/case.py measure case.sqlite &gt; case-before.json
+# Tự sửa schema trên case.sqlite bằng sqlite3, hoặc sửa ba tệp truy-van/*.sql.
+# Ví dụ chạy migration bạn vừa viết: sqlite3 case.sqlite &lt; phuong-an-cua-toi.sql
+python3 bai-tong-hop/case.py check case.sqlite
+python3 bai-tong-hop/case.py measure case.sqlite &gt; case-after.json
+</code></pre>
+<p><strong>Sáu phép kiểm tự động</strong> bao gồm phone có/không có kết quả, feed của hai tenant với các dòng trùng ngày, report tháng có dữ liệu/tháng rỗng. Oracle tạo lại dữ liệu bằng Python rồi tính đáp án độc lập với SQL bạn sửa. File init từ chối ghi đè file cũ. Nếu muốn bắt đầu lại, chọn tên DB mới. Bộ test đọc kiểm tra thiết kế trên snapshot cố định. Hãy bổ sung bài thử ghi và cạnh tranh phù hợp với giải pháp của bạn.</p>
+<p><strong>Nộp trước khi mở đáp án.</strong></p>
+<ol>
+<li>Bảng ba endpoint gồm plan trước/sau, số dòng trả, p50, p95, thay đổi dung lượng, chi phí ghi dự kiến và số đã đo.</li>
+<li>Hai test do bạn đặt: chèn đơn mới giữa hai trang, và retry sau khi đã commit nhưng trước ACK. Ghi invariant, cách tái hiện và bằng chứng. Với phần doanh thu, chọn snapshot và chỉ ra cách xử lý thanh toán hủy/đảo sau mốc chốt.</li>
+<li>Sơ đồ hoặc mô tả đường đi của request chỉ có phone và request có tenant. Tính fan-out dự kiến, cách báo lỗi khi một shard chậm và điều kiện đủ để bắt đầu shard.</li>
+<li>Kế hoạch rollout theo canary gồm tín hiệu dừng, rollback cho dữ liệu đã ghi và cách xác minh sau rollback. Tách ngân sách DB khỏi ngân sách API, ghi rõ những SLO chưa kiểm tra được trên laptop.</li>
+</ol>
+<p>Tự chấm theo năm tiêu chí, mỗi tiêu chí 0–2: tính đúng, cách đo, chọn kỹ thuật theo workload, xử lý lỗi, triển khai/quay lui. 0 = chưa làm; 1 = có lập luận; 2 = có bằng chứng hoặc diễn tập. Mốc đề nghị là 8/10 và mục tính đúng đạt 2. Lời giải tham khảo nằm sau phần tự làm trong bản HTML và trong tệp riêng của bộ lab.</p>
+<div class="checkpoint" data-lesson="8"><h3>Checklist · <span class="mini">0/3</span></h3><label><input type="checkbox" data-item="8-0"><span>Lưu giả thuyết, phương án và số đo trước khi xem đáp án.</span></label><label><input type="checkbox" data-item="8-1"><span>Chạy sáu ca kiểm tra, bổ sung ca chèn giữa hai trang và retry, lưu kết quả.</span></label><label><input type="checkbox" data-item="8-2"><span>Nộp bảng quyết định, kế hoạch tải/rollback, tự chấm theo rubric và ghi mục cần thử lại.</span></label><label class="note">Bằng chứng của bạn<textarea data-note="8" rows="2" placeholder="Lệnh đã chạy, plan, kết quả và quyết định…"></textarea></label><a class="next" href="#loi-giai">Đối chiếu lời giải →</a></div><details id="loi-giai"><summary>Mở lời giải tham khảo sau khi tự làm</summary><h3>1. Tách sự cố theo đường đọc và đường ghi</h3>
+<p>Đầu tiên xem trace của từng endpoint, chờ connection, thời gian SQL và cardinality của tenant. Nếu chậm do pool bị batch chiếm hết, việc thêm index cho một query chỉ giải quyết một phần. Với phone, giả thuyết là scan để trả quá ít dòng. Với feed, giả thuyết là thiếu chỉ mục phù hợp và thiếu tie-breaker. Với đối soát, câu hỏi là snapshot, throughput và cạnh tranh với OLTP. Kiểm tra ba giả thuyết ở cùng giờ cao điểm và so với mốc trước khi phát hành.</p>
+<p>Một phương án tối thiểu trên bộ dữ liệu học tập nằm ở <code>doi-chieu/index.sql</code>. Áp dụng từng index riêng khi tìm hiệu ứng của từng thay đổi. File gộp dùng khi tái tạo phương án cuối. Chỉ chạy migration trên bản <code>case.sqlite</code> chưa có các index này.</p>
+<pre><code class="language-sh">sqlite3 case.sqlite &lt; doi-chieu/index.sql
+python3 bai-tong-hop/case.py check case.sqlite
+python3 bai-tong-hop/case.py measure case.sqlite
+python3 doi-chieu/failure.py case.sqlite
+</code></pre>
+<table>
+<thead>
+<tr>
+  <th>Truy vấn</th>
+  <th>Phương án và plan quan sát</th>
+  <th>p95 trước → sau, ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Phone + tenant</td>
+  <td><code>(phone,tenant,id)</code>. SCAN → SEARCH covering theo hai điều kiện bằng. Phone đứng đầu còn phục vụ tra toàn cục trên một DB.</td>
+  <td>4,234 → 0,006</td>
+</tr>
+<tr>
+  <td>Feed</td>
+  <td><code>(tenant,status,created DESC,id DESC)</code> và cursor hai thành phần. Plan đầu cần sort tạm, plan sau đi vào range của index.</td>
+  <td>8,890 → 0,011</td>
+</tr>
+<tr>
+  <td>Report tháng</td>
+  <td><code>(status,created,amount)</code>. Với trạng thái cố định và khoảng ngày, engine cộng từ dải covering index.</td>
+  <td>7,586 → 1,071</td>
+</tr>
+</tbody>
+</table>
+<p>Đây là p95 của 21 lần query sau warm-up trên SQLite, một client, seed 180.000 đơn. Sáu ca so với oracle qua cả trước và sau. Ở SQLite, khóa chính INTEGER đã là rowid nên có thể thử bỏ hậu tố ID dư ở index phone để đo dung lượng. Bảng report chỉ có lợi khi tần suất và ngân sách đọc bù đủ chi phí duy trì index trên đường ghi. Có thể chấp nhận scan bản sao báo cáo rồi bỏ index này. Đổi quyết định khi phép đo A/B cho thấy write SLO bị ảnh hưởng.</p>
+<h3>2. Chứng minh tính đúng khi có ghi và retry</h3>
+<p>Script <code>failure.py</code> tạo bản sao trong RAM từ file nguồn để mô phỏng ba sự cố. Sau khi đọc trang 1, script chèn một đơn mới ở đầu danh sách. Trang 2 theo OFFSET lặp dòng cuối của trang trước. Cursor trả đúng nguyên 30 dòng mong đợi trong tình huống chèn này. Nếu thời gian sort hay status của dòng cũ thay đổi, cần nêu hợp đồng phân trang và yêu cầu snapshot với nghiệp vụ.</p>
+<p>Lần thử đặt vé thứ hai dùng lại <code>(tenant,request_id)</code> sau tình huống mất ACK. Unique key chỉ cho phép một đơn trên mỗi key. Kiểm tra payload gốc để từ chối tái dùng key cho chuyến khác. Tenant khác được dùng cùng chuỗi request ID. Trong dịch vụ, lưu cả ID đơn/trạng thái trả về trong transaction để retry nhận lại cùng kết quả. Nếu thanh toán đi hệ thống ngoài, mang theo idempotency key phù hợp với nhà cung cấp và có bước reconcile.</p>
+<p>Report chia range trên một bản sao bất biến và UPSERT subtotal theo bộ ba job/snapshot/chunk. Re-run chunk 0 vẫn cho bốn chunk và tổng 23.099.208 trên seed gốc. Đối với giao dịch bị đảo sau cutoff, chốt định nghĩa với tài chính: tạo bút toán đảo vào kỳ kế tiếp hoặc phát hành phiên bản báo cáo điều chỉnh có audit trail. <code>orders.status</code> hiện tại không đủ để tái tạo số lịch sử sau cập nhật; khi cần audit theo kỳ phải có lịch sử trạng thái hoặc sổ giao dịch append-only.</p>
+<h3>3. Quyết định partition và shard</h3>
+<p>Với 3 triệu đơn/ngày, 90 ngày nóng tương ứng khoảng 270 triệu đơn mới. Mỗi snapshot dung lượng cần ước lượng bằng <strong>bytes thực mỗi đơn kể cả index</strong>, nhân bản sao, headroom cho DDL/compaction và backup. 18 tháng nhu cầu đọc có thể tăng lên khoảng 1,64 tỷ đơn nếu tốc độ duy trì 547 ngày. Dự báo này cần hòa giải với con số 1,2 tỷ trong đề bằng tốc độ tăng theo thời gian và chính sách archive.</p>
+<p>Giữ tra cứu nóng trên DB giao dịch. Thử partition theo tháng nếu retention mang lại lợi ích đo được, có archive/restore và thiết kế uniqueness hợp lệ. Đẩy bản sao snapshot/CDC sang kho phân tích nếu đối soát tranh CPU hoặc I/O. Doanh thu tháng cần chính xác, nên kiểm tra watermark/các sự kiện muộn trước khi đánh dấu kỳ hoàn tất.</p>
+<p>Chỉ đề xuất sharding khi bản test cho thấy một writer vẫn bão hòa ở tải mục tiêu dù đã sửa query và cô lập report. Nếu có bốn shard theo tenant, 70% request có thể định tuyến một đích và 30% hỏi cả bốn. Trung bình <strong>0,7 × 1 + 0,3 × 4 = 1,9 lượt truy cập shard trên mỗi lượt tra</strong> khi chưa tính retry. Ở ví dụ 1.000 lượt tra mỗi giây, đó là 1.900 truy cập shard/giây; chỉ áp dụng phép nhân cho phần tải thuộc màn hình tra vé. Tenant chiếm 55% traffic vẫn có thể làm đầy một shard. Directory phone → tập shard hoặc tách tenant lớn là hai phương án cần đo cả QPS, độ trễ cập nhật và độ đầy đủ.</p>
+<h3>4. Rollout, tải và điểm dừng</h3>
+<ol>
+<li>Replay baseline ở tải cố định với phân bố tenant thực, tách lookup có/không có phone, cursor đầu/sâu, ghi đơn và báo cáo chạy đồng thời. Ghi req/s được nhận, req/s thành công, timeout và p95 mỗi route. Đặt 300 write/s, 1.000 read/s như đề, tăng dần đến mức đó. Xem CPU, IOPS, rows examined, pool wait, lock wait và replica lag cùng cửa sổ.</li>
+<li>Rollout read path qua canary 1% → 10% → 50% → toàn bộ chỉ khi đủ mẫu cho tenant nóng. Ví dụ tiêu chí dừng của ca này: p95 tra vé trên 80 ms hoặc ghi trên 120 ms hai cửa sổ 5 phút liên tiếp, lỗi ≥ 0,1%, đối soát lệch bất kỳ hoặc replica lag quá ngân sách đã thỏa thuận. Quyết định ngưỡng lag từ yêu cầu đọc sau ghi.</li>
+<li>Nếu mới đổi query, quay lui qua feature flag. Với read model, giữ đường đọc cũ đến khi đối soát xong. Với migration có di chuyển ghi, cần fence writer, replay delta và xác minh nguồn cũ đã bắt kịp trước khi đổi router trở lại. Xóa partition chỉ sau thử restore.</li>
+<li>Số đo trong bộ lab đủ để chứng minh access path và một số invariant. p95 API ở tải 1.000 read/s, contention ở 300 write/s, failover nhiều máy và thời gian restore vẫn cần test riêng. Một phương án khác đạt các ràng buộc bằng bằng chứng tương đương cũng được điểm tối đa.</li>
+</ol>
+</details></section><section id="nghien-cuu"><h2>Hướng nghiên cứu tiếp theo</h2><table>
+<thead>
+<tr>
+  <th>Câu hỏi</th>
+  <th>Thí nghiệm kế tiếp</th>
+  <th>Bằng chứng cần mang về</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Index còn hiệu quả khi working set vượt RAM?</td>
+  <td>Tăng seed dần, cố định buffer pool trên MySQL test, trộn tenant nóng/lạnh. Chạy đủ lâu qua nhiều cửa sổ đọc/ghi.</td>
+  <td>Đồ thị p95 theo dữ liệu, buffer pool reads, CPU, IOPS, tỷ lệ lỗi; đánh dấu ngưỡng chuyển trạng thái.</td>
+</tr>
+<tr>
+  <td>Cardinality bị ước lượng sai ở tenant lớn?</td>
+  <td>Lưu <code>EXPLAIN ANALYZE</code> cùng query cho hai tenant trước/sau <code>ANALYZE TABLE</code>. Thử histogram cho cột lệch phù hợp trên MySQL test.</td>
+  <td>Tỷ số estimated/actual theo node, thay đổi plan, trường hợp cập nhật statistics không đủ giải quyết tương quan giữa cột.</td>
+</tr>
+<tr>
+  <td>Online DDL có thực sự nằm trong ngân sách vận hành?</td>
+  <td>Chạy tạo index trên bản sao có tải đại diện, giữ một transaction dài, quan sát metadata lock và thời điểm bắt đầu/kết thúc.</td>
+  <td>p95 ghi, thời gian chờ khóa, lag replica, dung lượng tạm và điểm dừng an toàn.</td>
+</tr>
+<tr>
+  <td>Read model có chịu được replay và rebuild?</td>
+  <td>Dừng worker 5 phút, phát lại sự kiện, rebuild counter từ snapshot rồi bắt kịp CDC.</td>
+  <td>Tuổi event cũ nhất, thời gian bắt kịp, drift khi đối chiếu, bằng chứng không nhân đôi delta.</td>
+</tr>
+<tr>
+  <td>Sharding có đáng hơn nâng cấu hình hay tách báo cáo?</td>
+  <td>Replay cùng lưu lượng, cùng ngân sách hạ tầng trên một máy, tách reporting, rồi cụm nhiều máy. Thử failover một shard.</td>
+  <td>Throughput tại p95 mục tiêu, chi phí/1.000 request, tỷ lệ fan-out và thời gian khôi phục.</td>
+</tr>
+<tr>
+  <td>Engine LSM giữ được tốc độ ghi bao lâu?</td>
+  <td>Chạy overwrite đủ để compaction ở trạng thái ổn định, thêm lượt đọc miss và scan dải dài.</td>
+  <td>Write/read/space amplification, write stall, compaction debt, tuổi snapshot và p99 trong lúc compaction.</td>
+</tr>
+</tbody>
+</table>
+<p>Khi viết báo cáo kỹ thuật cho team, mở đầu bằng request bị ảnh hưởng và invariant nghiệp vụ. Sau đó đưa plan, kết quả đối chứng, chi phí mới và quyết định có thể quay lui. Một con số được đo trong đúng điều kiện có giá trị hơn việc suy thời gian của bảng một tỷ dòng từ một phép nhân trên laptop.</p>
+</section></main></div><script>
+const key='shuttle-db-course-v1';
+const boxes=Array.from(document.querySelectorAll('[data-item]'));
+const notes=Array.from(document.querySelectorAll('textarea[data-note]'));
+const status=document.querySelector('#save-msg');
+try{const state=JSON.parse(localStorage.getItem(key)||'{}'); boxes.forEach(b=>b.checked=state[b.dataset.item]===true);notes.forEach(n=>n.value=typeof state['n'+n.dataset.note]==='string'?state['n'+n.dataset.note]:'')}
+catch{status.textContent='Trình duyệt chưa cho lưu. Có thể xuất checklist thành tệp.'}
+function update(save){let finished=0;document.querySelectorAll('[data-lesson]').forEach((section,i)=>{const count=section.querySelectorAll('input:checked').length;section.querySelector('.mini').textContent=count+'/3';if(count===3&&i<8)finished++});
+const cap=boxes.slice(-3).filter(x=>x.checked).length;document.querySelector('#total').textContent=finished+'/8 kỹ thuật · Bài tổng hợp '+cap+'/3';document.querySelector('progress').value=finished;
+if(save){const state={};boxes.forEach(b=>state[b.dataset.item]=b.checked);notes.forEach(n=>state['n'+n.dataset.note]=n.value);try{localStorage.setItem(key,JSON.stringify(state));status.textContent='Đã lưu trên trình duyệt này.'}catch{status.textContent='Hãy xuất checklist để giữ tiến độ.'}}}
+boxes.forEach(b=>b.addEventListener('change',()=>update(true)));notes.forEach(n=>n.addEventListener('input',()=>update(true)));update(false);
+document.querySelector('#export').onclick=()=>{let out='# Checklist của tôi\n\n'+document.querySelector('#total').textContent+'\n';
+document.querySelectorAll('[data-lesson]').forEach(s=>{out+='\n## '+s.closest('section').querySelector('h2').textContent+'\n\n';s.querySelectorAll('input').forEach(b=>out+='- ['+(b.checked?'x':' ')+'] '+b.nextElementSibling.textContent+'\n');out+='\nBằng chứng: '+s.querySelector('textarea').value+'\n'});
+const url=URL.createObjectURL(new Blob([out],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='Checklist-cua-toi.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};
+document.querySelectorAll('table').forEach(t=>{const w=document.createElement('div');w.className='tbl';t.before(w);w.append(t)});
+</script></body></html>
